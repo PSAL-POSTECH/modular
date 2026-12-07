@@ -103,6 +103,7 @@ static bool isReferenceFromOwnFnBody(ASTDecl &fnDecl, ASTDecl &useScope) {
   return false;
 }
 
+// FRACTRA BEGIN: parameter roles
 /// The concrete function a bound parameter value names, or null when it is
 /// still symbolic (a forwarded parameter, a trait witness, ...).
 static SymbolRefAttr getBoundFuncSymbol(TypedAttr value) {
@@ -118,6 +119,22 @@ static SymbolRefAttr getBoundFuncSymbol(TypedAttr value) {
       return sym.getSymbol();
     if (auto lit = sugarDynCast<FnLiteralTypeGeneratorType>(value.getType()))
       return lit.getSymbolConstantAttr().getSymbol();
+    return {};
+  }
+  return {};
+}
+
+/// The function a conversion thunk wraps: its last bound parameter.
+static TypedAttr getThunkCallee(TypedAttr value) {
+  while (value) {
+    value = ParamOperatorAttr::stripRebind(value);
+    if (auto bind = dyn_cast<BindParamsAttr>(value)) {
+      value = bind.getGenerator();
+      continue;
+    }
+    if (auto sym = dyn_cast<SymbolConstantAttr>(value))
+      return sym.getParamValues().empty() ? TypedAttr()
+                                          : sym.getParamValues().back();
     return {};
   }
   return {};
@@ -143,6 +160,15 @@ static LogicalResult checkParamRoles(FnOp funcOp, ASTDecl &fnDecl,
       continue;
     auto *bound = dyn_cast_or_null<DefASTDecl>(
         shared.resolveAndGetFuncDecl(symbol, useLoc));
+    // A function converted to the parameter's type (e.g. fixed arity to a
+    // variadic `f`) arrives wrapped in a conversion thunk: check what it wraps.
+    for (TypedAttr cur = value; bound && bound->getOp().getThunkKeyAttr();) {
+      cur = getThunkCallee(cur);
+      symbol = getBoundFuncSymbol(cur);
+      bound = symbol ? dyn_cast_or_null<DefASTDecl>(
+                           shared.resolveAndGetFuncDecl(symbol, useLoc))
+                     : nullptr;
+    }
     if (!bound)
       continue;
     auto have = bound->getOp()->getAttrOfType<StringAttr>("fractra.role");
@@ -160,6 +186,7 @@ static LogicalResult checkParamRoles(FnOp funcOp, ASTDecl &fnDecl,
   }
   return success();
 }
+// FRACTRA END
 
 /// Utility function to perform substitutions of the bindings into the symbol
 /// for the given function declaration. It returns the resultant
@@ -169,8 +196,10 @@ TypedAttr LIT::getBoundConstAttrForFn(ASTDecl &fnDecl, SharedState &shared,
                                       ASTDecl &useScope, SMLoc useLoc) {
   if (auto *defDecl = dyn_cast<DefASTDecl>(&fnDecl); defDecl) {
     FnOp funcOp = defDecl->getOp();
+// FRACTRA BEGIN: parameter roles
     if (failed(checkParamRoles(funcOp, fnDecl, shared, verified, useLoc)))
       return {};
+// FRACTRA END
     if (isReferenceFromOwnFnBody(fnDecl, useScope)) {
       StringRef name = funcOp.getDeclName().getValue();
       auto diag = shared.emitError(
