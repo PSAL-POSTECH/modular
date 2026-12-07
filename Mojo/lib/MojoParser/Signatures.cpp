@@ -374,6 +374,7 @@ ParseResult ParsedArgument::parse(ParserBase &p, KWArgMarkerInfo &markerInfo,
 
         variadicKind = VariadicKind::PackVarArg;
       }
+// FRACTRA BEGIN: parameter roles
       // Fractra: `f: @subtask def (...)` requires the bound function's role.
       SMLoc atLoc = p.getToken().getLoc();
       if (kind == ArgListKind::kParamList && p.consumeIf(Token::at)) {
@@ -388,6 +389,7 @@ ParseResult ParsedArgument::parse(ParserBase &p, KWArgMarkerInfo &markerInfo,
         }
         requiredRole = role;
       }
+// FRACTRA END
       ExprNode *typeExprNode;
       if (p.parseStarredItem(typeExprNode))
         return failure();

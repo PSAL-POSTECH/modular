@@ -954,6 +954,7 @@ LogicalResult FnSigDecorators::applyOne(ExprNode *decorator) {
     applyLLVMMetadata(decorator->getLoc(), callNode);
   } else if (spelling == "__llvm_arg_metadata") {
     applyLLVMArgMetadata(decorator->getLoc(), callNode);
+// FRACTRA BEGIN: @task/@subtask/@minitask decorators
   } else if (spelling == "task" || spelling == "subtask" ||
              spelling == "minitask") {
     // Fractra NDP role model (paper Fig.5): tag the decorated function with its
@@ -964,6 +965,7 @@ LogicalResult FnSigDecorators::applyOne(ExprNode *decorator) {
       funcOp->setAttr("fractra.role",
                       StringAttr::get(funcOp.getContext(), spelling));
     });
+// FRACTRA END
   } else {
     return failure();
   }
@@ -2225,6 +2227,7 @@ LogicalResult DefASTDecl::resolveSignature(Lexer &lexer) {
     return failure();
   TypeCheckedParamList &paramList = *paramListOrError;
 
+// FRACTRA BEGIN: parameter roles
   // Fractra: record `f: @role def ...` requirements by parameter name.
   {
     SmallVector<NamedAttribute> roles;
@@ -2235,6 +2238,7 @@ LogicalResult DefASTDecl::resolveSignature(Lexer &lexer) {
       funcOp->setAttr("fractra.param_roles",
                       DictionaryAttr::get(funcOp.getContext(), roles));
   }
+// FRACTRA END
 
   // Emit the argument and result types.
   TypeCheckedFnSignature tcSignature(paramList, fnSignature,

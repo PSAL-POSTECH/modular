@@ -402,8 +402,10 @@ struct StmtParser : public ParserBase {
   // Helper invoked during parseDefFnStmt, meant to mark defaulted trait method
   // (first token in the function body is not '...').
   void maybeMarkDefaultedTraitMethod(FnOp fnOp);
+// FRACTRA BEGIN: one @task per struct
   void checkSingleTaskMethod(StructASTDecl &structDecl,
                              LexerCursor startCursor, StringAttr baseName);
+// FRACTRA END
 
   /// Check if we're inside a struct or trait body (where control flow
   /// statements are not allowed). Returns true if we are, false otherwise.
@@ -4846,11 +4848,13 @@ ParseResult StmtParser::parseDefFnStmt(LexerCursor startCursor,
   if (isa<TraitASTDecl>(curDeclScope))
     maybeMarkDefaultedTraitMethod(fnOp);
 
+// FRACTRA BEGIN: one @task per struct
   // Fractra: a struct may have at most one @task method. Signatures resolve
   // lazily, so the decorators are re-lexed here to count unused methods too.
   if (auto *structDecl = dyn_cast<StructASTDecl>(curDeclScope);
       structDecl && startCursor != getLexer().getCursor())
     checkSingleTaskMethod(*structDecl, startCursor, baseName);
+// FRACTRA END
 
   // Skip the body of this definition: go to a token at the start of the next
   // line at the same indent level (or less) as the current definition.
@@ -4872,6 +4876,7 @@ ParseResult StmtParser::parseDefFnStmt(LexerCursor startCursor,
   return success();
 }
 
+// FRACTRA BEGIN: one @task per struct
 void StmtParser::checkSingleTaskMethod(StructASTDecl &structDecl,
                                        LexerCursor startCursor,
                                        StringAttr baseName) {
@@ -4904,6 +4909,7 @@ void StmtParser::checkSingleTaskMethod(StructASTDecl &structDecl,
   }
   structOp->setAttr("fractra.task", baseName);
 }
+// FRACTRA END
 
 void StmtParser::maybeMarkDefaultedTraitMethod(FnOp fnOp) {
   // Save the current lexer state so we can restore it after inspection.
