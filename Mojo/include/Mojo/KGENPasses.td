@@ -1282,6 +1282,23 @@ def KGENVerifierPass : Pass<"kgen-verifier"> {
   ];
 }
 
+// FRACTRA BEGIN: role check pass
+//===----------------------------------------------------------------------===//
+// Fractra role check pass
+//===----------------------------------------------------------------------===//
+
+def FractraRoleCheck : Pass<"fractra-role-check", "ModuleOp"> {// FRACTRA END
+
+  let summary = "Reject Fractra launches and syncs used outside their role";
+  let description = [{
+    Starting from each function carrying a `fractra.role` (`@task`, `@subtask`,
+    `@minitask`), follows direct calls and rejects a subtask launch outside
+    `@task`, a minitask launch outside `@subtask`, and `sync()` in `@minitask`.
+    Runs after elaboration, so calls through generic helpers are seen.
+  }];
+}
+// FRACTRA END
+
 //===----------------------------------------------------------------------===//
 // InferFunctionAttrs pass
 //===----------------------------------------------------------------------===//

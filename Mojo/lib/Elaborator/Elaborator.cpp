@@ -1822,6 +1822,11 @@ ElaborationState Elaborator::specializeGenerator(ImplNode *inode,
       newFunc->setAttr(CompileOffloadOp::getTargetAttrsForwardedAttrName(),
                        targetAttrs);
     }
+// FRACTRA BEGIN: role check pass
+    // Fractra: keep the role for the post-elaboration role check.
+    if (auto role = generatorOp->getDiscardableAttr("fractra.role"))
+      newFunc->setAttr("fractra.role", role);
+// FRACTRA END
     instantiateBody = true;
   } else {
     auto structGenOp = dyn_cast<StructGeneratorOp>(*gen);

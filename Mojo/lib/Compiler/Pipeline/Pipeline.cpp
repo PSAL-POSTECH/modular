@@ -163,6 +163,11 @@ void KGEN::buildPostElaborationPipeline(mlir::PassManager &pm,
   pm.addPass(createKGENVerifierPass(
       KGENVerifierPassOptions{/*useMLIRVerifierOnly=*/true}));
 
+// FRACTRA BEGIN: role check pass
+  // Fractra: launches and sync() only in the roles that may use them.
+  pm.addPass(createFractraRoleCheck());
+// FRACTRA END
+
   // Point materialized comptime values at their own storage before SROA and
   // Mem2Reg run: while their pointers still refer to interpreter storage, the
   // destination's address does not appear to escape and can be scalarized away.

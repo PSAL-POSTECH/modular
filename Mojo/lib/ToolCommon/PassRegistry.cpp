@@ -44,6 +44,9 @@ void KGEN::registerDefaultKGENPasses(const std::string &cacheBaseExtra) {
   KGEN::registerHoistTrivialInvariants();
   KGEN::registerLiftAndFoldApply();
   KGEN::registerKGENVerifierPass();
+// FRACTRA BEGIN: role check pass
+  KGEN::registerFractraRoleCheck();
+// FRACTRA END
   KGEN::registerLoopUnrolling();
   KGEN::registerLowerAsyncFunctions();
   KGEN::registerLowerCallingConventions();
